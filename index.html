@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เกมเขียนตามคำบอก ป.1 (ชุดที่ 21-25)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-blue-50 p-4 font-sans select-none relative min-h-screen">
+    
+    <div class="max-w-md mx-auto bg-white p-5 rounded-3xl shadow-xl border-4 border-sky-200 mt-2">
+        
+        <div class="flex justify-center mb-4">
+            <button id="mode-toggle-btn" onclick="toggleMode()" class="text-xs bg-emerald-100 text-emerald-700 font-bold px-4 py-2 rounded-full shadow-sm active:scale-95 transition-all cursor-pointer">
+                โหมด: ง่าย 🌱 (กดเพื่อเปลี่ยน)
+            </button>
+        </div>
+
+        <div class="flex justify-between items-center mb-4 border-t border-slate-100 pt-3">
+            <span class="bg-sky-100 text-sky-700 font-bold px-3 py-1 rounded-full text-xs">
+                ข้อที่ <span id="word-number">1</span>/25
+            </span>
+            <span class="text-amber-500 font-bold">⭐ คะแนน: <span id="score-display">0</span>/25</span>
+        </div>
+
+        <div class="text-center mb-1 flex items-center justify-center gap-1">
+            <span id="mode-badge" class="bg-red-100 text-red-700 text-[10px] font-black px-1.5 py-0.5 rounded-md uppercase tracking-wider hidden animate-pulse">Hard Mode</span>
+            <h3 class="text-slate-400 text-xs font-bold uppercase tracking-wider">คำใบ้สำหรับหนูๆ</h3>
+        </div>
+        
+        <h2 id="thai-text" class="text-xl font-bold text-center text-sky-800 mb-4 h-14 flex items-center justify-center">กำลังเริ่มเกม...</h2>
+        
+        <div class="flex flex-col items-center justify-center mb-5">
+            <button onclick="playWordAudio()" class="w-16 h-16 bg-sky-500 hover:bg-sky-600 text-white rounded-full flex items-center justify-center text-3xl shadow-lg active:scale-95 transition-all cursor-pointer border-4 border-sky-200 animate-bounce">
+                🔊
+            </button>
+            <span class="text-[10px] font-bold text-sky-600 mt-2">👇 กดเพื่อฟังคำศัพท์</span>
+        </div>
+
+        <!-- หน้าจอพิมพ์ดีด -->
+        <div class="bg-slate-50 p-2 rounded-2xl border-2 border-slate-200 mb-3 shadow-inner">
+            <div id="typewriter-screen" class="w-full h-16 bg-white border-b-4 border-sky-400 text-4xl font-bold flex items-center justify-center text-sky-900 tracking-widest rounded-t-xl overflow-hidden">
+            </div>
+        </div>
+        
+        <div id="status-message" class="text-center text-sm font-bold text-rose-500 min-h-[40px] mb-3 flex items-center justify-center p-2 bg-rose-50 rounded-xl"></div>
+
+        <button onclick="checkAnswer()" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 rounded-xl shadow-md active:scale-95 transition-all text-base mb-4 cursor-pointer">
+            ✅ ส่งคำตอบ
+        </button>
+
+        <div class="flex justify-between items-center mb-4 border-t border-slate-100 pt-3">
+            <button onclick="initGame()" class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-3 py-2 rounded-xl transition active:scale-95 cursor-pointer">เริ่มใหม่ 🔄</button>
+            <div class="flex gap-2">
+                <button onclick="backspace()" class="text-xs bg-amber-100 hover:bg-amber-200 text-amber-700 font-bold px-3 py-2 rounded-xl transition active:scale-95 cursor-pointer">ลบ ⌫</button>
+                <button onclick="clearCurrentWord()" class="text-xs bg-rose-100 hover:bg-rose-200 text-rose-600 font-bold px-3 py-2 rounded-xl transition active:scale-95 cursor-pointer">ลบทั้งหมด ↩️</button>
+            </div>
+        </div>
+
+        <div id="keyboard-container" class="flex flex-wrap justify-center gap-2 bg-slate-100 p-4 rounded-2xl border border-slate-200"></div>
+    </div>
+
+    <!-- หน้าต่างสรุปผลรายข้อ -->
+    <div id="success-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl border-4 border-emerald-400 max-h-[95vh] overflow-y-auto">
+            <span class="text-5xl block mb-2">🎉</span>
+            <h3 class="text-xl font-bold text-emerald-600 mb-2">เก่งมาก! ถูกต้องครับ</h3>
+            
+            <div class="bg-sky-50 rounded-2xl p-4 mb-4 border border-sky-100">
+                <span class="text-[10px] text-sky-600 font-bold block mb-1">คำศัพท์คือ</span>
+                <div id="modal-word-display" class="text-4xl font-black text-sky-900 tracking-wide"></div>
+            </div>
+            
+            <button onclick="playWordAudio()" class="bg-sky-100 hover:bg-sky-200 text-sky-700 font-bold px-5 py-2 rounded-full mb-4 text-sm active:scale-95 transition">🔊 ฟังอีกครั้ง</button>
+            
+            <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3 mb-4 text-center">
+                <span class="text-[10px] bg-indigo-200 text-indigo-800 font-bold px-2 py-0.5 rounded-md uppercase">ตัวอย่างประโยค</span>
+                <p id="modal-sentence-th" class="text-sm font-bold text-slate-800 my-2 leading-relaxed"></p>
+                <button onclick="playSentenceAudio()" class="bg-white text-indigo-600 border border-indigo-300 px-4 py-1.5 rounded-xl text-xs active:scale-95 transition shadow-xs flex items-center gap-1 mx-auto font-bold">
+                    <span>🔊</span> ฟังประโยค
+                </button>
+            </div>
+            
+            <button id="next-word-btn" onclick="goToNextWord()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3.5 rounded-xl shadow-md active:scale-95 transition-all text-base cursor-pointer">ข้อต่อไป ➡️</button>
+        </div>
+    </div>
+
+    <!-- หน้าต่างสรุปคะแนนรวม -->
+    <div id="game-over-modal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl p-6 max-w-xs w-full text-center shadow-2xl border-4 border-amber-400">
+            <span id="final-modal-icon" class="text-6xl block mb-4">🏆</span>
+            <h2 class="text-2xl font-black text-slate-800 mb-2">สรุปคะแนนรวม</h2>
+            <div class="bg-sky-50 rounded-2xl p-4 mb-6 border border-sky-100">
+                <span class="text-sm font-bold text-sky-600 block mb-1">คะแนนที่ได้ทั้งหมด</span>
+                <div class="text-5xl font-black text-sky-900"><span id="final-score">0</span> <span class="text-2xl text-slate-400 font-bold">/ 25</span></div>
+            </div>
+            <p id="final-evaluation" class="text-sm font-bold text-emerald-600 mb-6 leading-relaxed"></p>
+            <button onclick="restartGame()" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-3.5 rounded-xl shadow-md active:scale-95 transition-all text-base cursor-pointer">🔄 เล่นใหม่อีกรอบ</button>
+        </div>
+    </div>
+
+    <script>
+        // 🌟 อัปเดตคำศัพท์ 25 คำชุดใหม่ (No.21-25)
+        var vocabularyList = [
+            {w:"พระองค์", hint:"👑 คำราชาศัพท์ ใช้เรียกพระมหากษัตริย์", s:"เราทุกคนรักและเทิดทูนพระองค์"},
+            {w:"กระโปรง", hint:"👗 ชุดเสื้อผ้าสำหรับผู้หญิง", s:"นักเรียนหญิงใส่กระโปรงสีน้ำเงิน"},
+            {w:"แตงโม", hint:"🍉 ผลไม้ลูกใหญ่สีเขียว เนื้อสีแดง", s:"ฉันชอบกินแตงโมหวานฉ่ำ"},
+            {w:"ทะเล", hint:"🌊 แหล่งน้ำเค็มกว้างใหญ่ มีหาดทราย", s:"ครอบครัวของเราไปเที่ยวทะเล"},
+            {w:"นาฬิกา", hint:"⏰ เครื่องมือสำหรับบอกเวลา", s:"นาฬิกาปลุกดังตอนหกโมงเช้า"},
+            {w:"เลี้ยงแพะ", hint:"🐐 ให้อาหารและดูแลสัตว์มีเขา", s:"ชาวฟาร์มกำลังเลี้ยงแพะ"},
+            {w:"กระดุมเสื้อ", hint:"🔘 เม็ดกลมๆ ใช้ติดเสื้อผ้า", s:"แม่ช่วยฉันติดกระดุมเสื้อ"},
+            {w:"ยืนตรง", hint:"🧍‍♂️ อาการยืนตัวตั้ง ไม่โค้งงอ", s:"นักเรียนยืนตรงเคารพธงชาติ"},
+            {w:"บันได", hint:"🪜 สิ่งที่ทำเป็นขั้นๆ สำหรับปีนขึ้นลง", s:"พี่เดินขึ้นบันไดไปชั้นสอง"},
+            {w:"ลูกโป่ง", hint:"🎈 ถุงยางพาราเป่าลมลอยได้", s:"ในงานวันเกิดมีลูกโป่งเยอะแยะ"},
+            {w:"ผูกเชือก", hint:"🪢 ทำเชือกให้เป็นปมแน่น", s:"พ่อสอนฉันผูกเชือกรองเท้า"},
+            {w:"กระเป๋า", hint:"🎒 ของใช้สำหรับใส่สิ่งของพกพา", s:"ฉันสะพายกระเป๋าไปโรงเรียน"},
+            {w:"มุงหลังคา", hint:"🏠 เอาวัสดุปิดด้านบนของบ้าน", s:"ช่างกำลังมุงหลังคาบ้านใหม่"},
+            {w:"รสเปรี้ยว", hint:"🍋 รสชาติของมะนาว ทำให้หน้าหยี", s:"มะม่วงดิบมีรสเปรี้ยวมาก"},
+            {w:"สถานที่", hint:"📍 แหล่งที่อยู่ หรือบริเวณใดบริเวณหนึ่ง", s:"สวนสาธารณะเป็นสถานที่พักผ่อน"},
+            {w:"สำหรับ", hint:"🎁 เพื่อ, มอบให้แก่", s:"ของขวัญกล่องนี้สำหรับคุณแม่"},
+            {w:"ปรุงอาหาร", hint:"🍳 ทำของกินให้สุกและมีรสชาติ", s:"แม่กำลังปรุงอาหารในครัว"},
+            {w:"มะนาว", hint:"🍋 ผลไม้ลูกกลมสีเขียว รสเปรี้ยวจัด", s:"แม่ใส่มะนาวในต้มยำ"},
+            {w:"จิงโจ้", hint:"🦘 สัตว์มีกระเป๋าหน้าท้อง กระโดดไกล", s:"จิงโจ้มีลูกน้อยอยู่ในกระเป๋าหน้าท้อง"},
+            {w:"ห้องนอน", hint:"🛏️ ห้องสำหรับพักผ่อนหลับนอน", s:"ฉันทำความสะอาดห้องนอนทุกวัน"},
+            {w:"กระเบื้อง", hint:"🧱 แผ่นวัสดุสำหรับปูพื้นหรือผนัง", s:"ช่างปูกระเบื้องพื้นห้องน้ำ"},
+            {w:"บะหมี่", hint:"🍜 เส้นอาหารสีเหลือง ทำจากแป้ง", s:"ฉันชอบกินบะหมี่หมูแดง"},
+            {w:"ขนมบัวลอย", hint:"🥣 ขนมไทยเม็ดกลมๆ ในน้ำกะทิ", s:"คุณยายทำขนมบัวลอยอร่อยมาก"},
+            {w:"ปู่ย่า", hint:"👴👵 พ่อและแม่ของคุณพ่อ", s:"ช่วงปิดเทอมฉันไปเยี่ยมปู่ย่า"},
+            {w:"ตายาย", hint:"👴👵 พ่อและแม่ของคุณแม่", s:"ตายายใจดีกับลูกหลานทุกคน"}
+        ];
+        
+        var shuffledList = [];
+        var currentIndex = 0;
+        var totalScore = 0;
+        var isHardMode = false;
+        var currentWordScore = 1.0;
+        var typedInput = [];
+
+        function getButtonDisplayChar(c) {
+            var marks = "ัิีึืุู็่้๊๋์ํ๎";
+            if (marks.indexOf(c) !== -1) return '◌' + c;
+            return c;
+        }
+
+        function getSpellingReading(c) {
+            var names = {
+                'ก':'กอ ไก่', 'ข':'ขอ ไข่', 'ค':'คอ ควาย', 'ฆ':'คอ ระฆัง', 'ง':'งอ งู',
+                'จ':'จอ จาน', 'ฉ':'ฉอ ฉิ่ง', 'ช':'ชอ ช้าง', 'ซ':'ซอ โซ่', 'ญ':'ยอ หญิง',
+                'ฎ':'ดอ ชะดา', 'ฏ':'ตอ ปะตัก', 'ฐ':'ถอ ฐาน', 'ฑ':'ทอ มนโท', 'ฒ':'ทอ ผู้เฒ่า', 'ณ':'นอ เณร',
+                'ด':'ดอ เด็ก', 'ต':'ตอ เต่า', 'ถ':'ถอ ถุง', 'ท':'ทอ ทะหาน', 'ธ':'ธอ ธง', 'น':'นอ หนู',
+                'บ':'บอ ใบไม้', 'ป':'ปอ ปลา', 'ผ':'ผอ ผึ้ง', 'ฝ':'ฝอ ฝา', 'พ':'พอ พาน', 'ฟ':'ฟอ ฟัน',
+                'ภ':'พอ สำเภา', 'ม':'มอ ม้า', 'ย':'ยอ ยักษ์', 'ร':'รอ เรือ', 'ล':'ลอ ลิง', 'ว':'วอ แหวน',
+                'ศ':'สอ สาลา', 'ษ':'สอ รือสี', 'ส':'สอ เสือ', 'ห':'หอ หีบ', 'ฬ':'ลอ จุฬา', 'อ':'ออ อ่าง', 'ฮ':'ฮอ นกฮูก',
+                "ั":"ไม้หันอากาศ", "ิ":"สระอิ", "ี":"สระอี", "ึ":"สระอึ", "ื":"สระอือ",
+                "ุ":"สะระอุ", "ู":"สระอู", "เ":"สระเอ", "แ":"สระแอ", "โ":"สะระโอ",
+                "ใ":"สระใอ ไม้ม้วน", "ไ":"สระไอ ไม้มลาย", "า":"สะระอา", "ะ":"สระอะ",
+                "ำ":"สระอำ", "่":"ไม้เอก", "้":"ไม้โท", "๊":"ไม้ตรี", "๋":"ไม้จัตวา",
+                "์":"การันต์", "็":"ไม้ไต่คู้"
+            };
+            return names[c] || c;
+        }
+
+        function normalizeThai(str) {
+            return str.replace(/([\u0E47-\u0E4C])([\u0E31\u0E34-\u0E3A])/g, '$2$1');
+        }
+
+        function formatScore(num) { return Number.isInteger(num) ? num : num.toFixed(1); }
+
+        function safeSpeak(text, rate) {
+            try {
+                if (window.speechSynthesis) {
+                    window.speechSynthesis.cancel();
+                    var u = new SpeechSynthesisUtterance(text);
+                    u.lang = 'th-TH';
+                    u.rate = rate || 0.9;
+                    window.speechSynthesis.speak(u);
+                }
+            } catch(e) {}
+        }
+
+        function playLetterAudio(l) { safeSpeak(getSpellingReading(l), 0.9); }
+        function playWordAudio() { safeSpeak(shuffledList[currentIndex].w, 0.8); }
+        function playSentenceAudio() { safeSpeak(shuffledList[currentIndex].s, 0.7); }
+
+        function initGame() {
+            shuffledList = vocabularyList.slice();
+            shuffledList.sort(function() { return Math.random() - 0.5; });
+            currentIndex = 0; 
+            totalScore = 0;
+            document.getElementById('score-display').innerText = formatScore(totalScore);
+            loadWord();
+        }
+
+        function toggleMode() {
+            isHardMode = !isHardMode;
+            var btn = document.getElementById('mode-toggle-btn');
+            btn.innerText = isHardMode ? "โหมด: ยาก 🔥 (กดเพื่อเปลี่ยน)" : "โหมด: ง่าย 🌱 (กดเพื่อเปลี่ยน)";
+            btn.className = isHardMode ? "text-xs bg-red-100 text-red-700 font-bold px-4 py-2 rounded-full shadow-sm active:scale-95 transition-all cursor-pointer" : "text-xs bg-emerald-100 text-emerald-700 font-bold px-4 py-2 rounded-full shadow-sm active:scale-95 transition-all cursor-pointer";
+            var badge = document.getElementById('mode-badge');
+            if(isHardMode) { badge.classList.remove('hidden'); } else { badge.classList.add('hidden'); }
+            loadWord();
+        }
+
+        function updateScreenDisplay() {
+            var str = "";
+            for(var i=0; i<typedInput.length; i++) {
+                str += typedInput[i].char;
+            }
+            document.getElementById('typewriter-screen').innerText = normalizeThai(str);
+        }
+
+        function loadWord() {
+            var data = shuffledList[currentIndex];
+            var target = data.w;
+            document.getElementById('word-number').innerText = currentIndex + 1;
+            document.getElementById('thai-text').innerText = data.hint; 
+            document.getElementById('status-message').innerText = "";
+            typedInput = [];
+            currentWordScore = 1.0;
+            updateScreenDisplay();
+
+            var chars = target.split('');
+            if (isHardMode) {
+                var thaiAlpha = "กขคงจชดตถทนบปผพฟมยรลวศษสหอะาิีึืุูเแโใไัำ่้๊๋์";
+                var distractors = [];
+                while(distractors.length < 4) {
+                    var r = thaiAlpha.charAt(Math.floor(Math.random() * thaiAlpha.length));
+                    if(chars.indexOf(r) === -1 && distractors.indexOf(r) === -1) { distractors.push(r); }
+                }
+                chars = chars.concat(distractors);
+            }
+
+            var kb = document.getElementById('keyboard-container'); 
+            kb.innerHTML = "";
+            chars.sort(function() { return Math.random() - 0.5; });
+            
+            for(var i=0; i<chars.length; i++) {
+                (function() {
+                    var c = chars[i];
+                    var btn = document.createElement('button');
+                    btn.className = "bg-white w-12 h-14 rounded-xl border-b-4 border-slate-300 font-bold text-2xl text-slate-700 shadow-sm active:border-b-0 active:translate-y-1 active:bg-sky-500 active:text-white transition-all flex items-center justify-center";
+                    btn.innerText = getButtonDisplayChar(c); 
+                    btn.onclick = function() { handleKey(c, btn); };
+                    kb.appendChild(btn);
+                })();
+            }
+        }
+
+        function handleKey(c, btn) {
+            playLetterAudio(c); 
+            var target = shuffledList[currentIndex].w;
+            
+            if(typedInput.length < target.length) {
+                typedInput.push({ char: c, btnNode: btn });
+                btn.classList.add('opacity-30', 'pointer-events-none', 'scale-90');
+                updateScreenDisplay();
+            }
+        }
+
+        function checkAnswer() {
+            var target = normalizeThai(shuffledList[currentIndex].w);
+            
+            var currentString = "";
+            for(var i=0; i<typedInput.length; i++) { currentString += typedInput[i].char; }
+            currentString = normalizeThai(currentString);
+            
+            if (currentString.length < target.length) { 
+                document.getElementById('status-message').innerText = "หนูพิมพ์ยังไม่ครบเลยจ้า พิมพ์ต่อให้ครบนะ ✏️"; 
+                return; 
+            }
+            
+            if (currentString === target) {
+                safeSpeak("ยอดเยี่ยม หนูเก่งมาก", 0.9);
+                
+                totalScore += currentWordScore; 
+                document.getElementById('score-display').innerText = formatScore(totalScore);
+                
+                document.getElementById('modal-word-display').innerText = target;
+                document.getElementById('modal-sentence-th').innerText = shuffledList[currentIndex].s;
+                
+                document.getElementById('success-modal').classList.remove('hidden');
+                document.getElementById('success-modal').classList.add('flex');
+            } else {
+                safeSpeak("อ๊ะอ๋า ลองใหม่นะคะ", 0.9);
+                currentWordScore = Math.max(0, currentWordScore - 0.5);
+                document.getElementById('status-message').innerText = "สะกดยังไม่ถูกจ้า หรืออาจจะสลับตำแหน่งกันอยู่ ลองลบแล้วพิมพ์ใหม่นะ 💡";
+            }
+        }
+
+        function goToNextWord() {
+            document.getElementById('success-modal').classList.add('hidden');
+            if (currentIndex >= shuffledList.length - 1) { showGameOverSummary(); } 
+            else { currentIndex++; loadWord(); }
+        }
+
+        function showGameOverSummary() {
+            document.getElementById('final-score').innerText = formatScore(totalScore);
+            var icon = totalScore === 25 ? "👑" : totalScore >= 20 ? "🏆" : totalScore >= 15 ? "✨" : "💪";
+            document.getElementById('final-modal-icon').innerText = icon;
+            document.getElementById('final-evaluation').innerText = totalScore === 25 ? "👑 สุดยอดอัจฉริยะตัวน้อย! หนูเขียนตามคำบอกถูกหมดทุกคำเลย ได้ 25 คะแนนเต็ม เก่งที่สุดในโลก! 🎉" : "เก่งมากครับ! ลองฝึกบ่อยๆ รอบหน้าคว้า 25 เต็มแน่นอน!";
+            document.getElementById('game-over-modal').classList.remove('hidden');
+            
+            if(totalScore === 25) { safeSpeak("ยอดเยี่ยมที่สุดเลยค่ะ ได้คะแนนเต็ม", 0.9); }
+            else { safeSpeak("เก่งมากค่ะ ลองใหม่อีกรอบนะคะ", 0.9); }
+        }
+
+        function restartGame() {
+            document.getElementById('game-over-modal').classList.add('hidden');
+            initGame();
+        }
+
+        function backspace() {
+            if(typedInput.length > 0) {
+                var lastItem = typedInput.pop();
+                lastItem.btnNode.classList.remove('opacity-30', 'pointer-events-none', 'scale-90');
+                updateScreenDisplay();
+                document.getElementById('status-message').innerText = "";
+            }
+        }
+
+        function clearCurrentWord() {
+            while(typedInput.length > 0) {
+                var lastItem = typedInput.pop();
+                lastItem.btnNode.classList.remove('opacity-30', 'pointer-events-none', 'scale-90');
+            }
+            updateScreenDisplay();
+            document.getElementById('status-message').innerText = "";
+        }
+
+        initGame();
+
+    </script>
+</body>
+</html>
